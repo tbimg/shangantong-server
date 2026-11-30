@@ -6,11 +6,14 @@ WORKDIR /app
 COPY app.jar /app/app.jar
 COPY files /app/files
 
-# 数据目录（H2 文件库），部署时把这个目录挂持久卷，重建容器才不会丢记录
+# 本地 H2 目录占位；接 Postgres 时用环境变量覆盖数据源，这个目录不会被用到
 RUN mkdir -p /app/data
 
 ENV SAT_FILES=/app/files
-ENV JAVA_TOOL_OPTIONS="-Xmx384m -XX:MaxMetaspaceSize=160m -Dfile.encoding=UTF-8"
+# 免费容器内存只有 512MB，堆必须收小
+ENV JAVA_TOOL_OPTIONS="-Xmx256m -XX:MaxMetaspaceSize=128m -Dfile.encoding=UTF-8"
+ENV TZ=Asia/Shanghai
 EXPOSE 8080
 
-CMD ["java", "-jar", "/app/app.jar", "--server.port=8080", "--spring.datasource.url=jdbc:h2:file:/app/data/shangantong;MODE=MySQL;AUTO_SERVER=TRUE"]
+# Render / 多数平台用 PORT 指定端口
+CMD ["sh","-c","java -jar /app/app.jar --server.port=${PORT:-8080}"]
